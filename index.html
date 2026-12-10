@@ -209,7 +209,7 @@
         <h2 id="tVerb">être</h2>
         <div class="sheet-acts">
           <button class="btn ghost" id="printTable" type="button">Imprimer</button>
-          <button class="btn ghost" id="saveTable" type="button">Télécharger</button>
+          <button class="btn ghost" id="saveTable" type="button">Télécharger PDF</button>
           <button class="btn ghost" id="closeTable" type="button">Fermer</button>
         </div>
       </div>
@@ -482,24 +482,86 @@ function printTable(){
   document.body.style.overflow = '';
   window.print();
 }
+function escPdf(s){
+  var o='';
+  for (var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c===92) o+='\\\\';
+    else if(c===40) o+='\\(';
+    else if(c===41) o+='\\)';
+    else if(c<32) o+=' ';
+    else if(c<127) o+=s.charAt(i);
+    else if(c<=255) o+='\\'+('00'+c.toString(8)).slice(-3);
+    else o+='?';
+  }
+  return o;
+}
+function conjBlocks(v){
+  var out=[];
+  for(var i=0;i<TENSES.length;i++){
+    var T=TENSES[i]; if(!hasTense(v,T.k)) continue;
+    var arr=DATA[v][T.k]; if(!arr||!arr.length) continue;
+    var rows=[];
+    for(var p=0;p<arr.length;p++) rows.push([persLabel(T.k,p), arr[p]]);
+    out.push({title:T.n, rows:rows});
+  }
+  return out;
+}
+function buildConjPdf(verb, blocks){
+  var W=595.28,H=841.89,ML=46,MR=46,TOP=56,BOT=52,GAP=26;
+  var COLW=(W-ML-MR-GAP)/2;
+  var pages=[], ops=[], y=TOP, col=0;
+  function X(){ return ML+col*(COLW+GAP); }
+  function newPage(){ pages.push(ops); ops=[]; col=0; y=TOP; }
+  ops.push('BT /F2 21 Tf 0 g 1 0 0 1 '+ML+' '+(H-64)+' Tm ('+escPdf(verb)+') Tj ET');
+  ops.push('BT /F1 9.5 Tf 0.42 g 1 0 0 1 '+ML+' '+(H-79)+' Tm ('+escPdf('Tableau de conjugaison - '+blocks.length+' temps')+') Tj ET');
+  ops.push('0.7 w 0.8 0.8 0.8 RG '+ML+' '+(H-90)+' m '+(W-MR)+' '+(H-90)+' l S');
+  y=H-118;
+  for(var b=0;b<blocks.length;b++){
+    var B=blocks[b], need=20+B.rows.length*12.6;
+    if(y-need<BOT){ if(col===0){ col=1; y=H-118; } else { newPage(); } }
+    var x=X();
+    ops.push('BT /F2 10.8 Tf 0 g 1 0 0 1 '+x+' '+y+' Tm ('+escPdf(B.title)+') Tj ET');
+    ops.push('0.5 w 0.78 0.78 0.78 RG '+x+' '+(y-3.5)+' m '+(x+COLW)+' '+(y-3.5)+' l S');
+    var yy=y-14;
+    for(var r=0;r<B.rows.length;r++){
+      ops.push('BT /F1 9.2 Tf 0.38 g 1 0 0 1 '+x+' '+yy+' Tm ('+escPdf(B.rows[r][0])+') Tj ET');
+      ops.push('BT /F2 10 Tf 0 g 1 0 0 1 '+(x+90)+' '+yy+' Tm ('+escPdf(B.rows[r][1])+') Tj ET');
+      yy-=12.6;
+    }
+    y=yy-9;
+  }
+  pages.push(ops);
+  var objs=[];
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+  var kids=[]; for(var q=0;q<pages.length;q++) kids.push((5+q*2)+' 0 R');
+  objs.push('<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>');
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  for(var pg=0;pg<pages.length;pg++){
+    var pid=5+pg*2, cid=pid+1, content=pages[pg].join('\n');
+    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+cid+' 0 R >>');
+    objs.push('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');
+  }
+  var out='%PDF-1.4\n', off=[];
+  for(var o=0;o<objs.length;o++){ off[o]=out.length; out+=(o+1)+' 0 obj\n'+objs[o]+'\nendobj\n'; }
+  var xref=out.length;
+  out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
+  for(var k=0;k<objs.length;k++){ var s=String(off[k]); while(s.length<10) s='0'+s; out+=s+' 00000 n \n'; }
+  out+='trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  var bytes=new Uint8Array(out.length);
+  for(var z=0;z<out.length;z++) bytes[z]=out.charCodeAt(z)&0xff;
+  return bytes;
+}
 function saveTable(){
-  renderTable();
-  var v = state.verb;
-  var body = el('tBody').innerHTML;
-  var css = 'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px auto;max-width:760px;color:#111;background:#fff;padding:0 16px}'
-    + 'h1{font-size:28px;margin:0 0 4px}p.sub{color:#666;margin:0 0 18px;font-size:14px}'
-    + '.tblock{border:1px solid #bbb;border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:avoid}'
-    + '.thead{background:#eee;padding:8px 12px;font-weight:700;font-size:14px}'
-    + '.trow{display:grid;grid-template-columns:120px 1fr;gap:8px;padding:5px 12px;border-top:1px solid #e2e2e2;font-size:15px}'
-    + '.trow .p{color:#555}.trow .f{font-weight:600}'
-    + '@media print{body{margin:0}.tblock{border-color:#999}}';
-  var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conjugaison — ' + v + '</title><style>' + css + '</style></head><body><h1>' + v + '</h1><p class="sub">Tableau de conjugaison · 17 temps</p>' + body + '</body></html>';
-  var blob = new Blob([html], {type:'text/html;charset=utf-8'});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url; a.download = 'conjugaison-' + slug(v) + '.html';
+  var v=state.verb;
+  var bytes=buildConjPdf(v, conjBlocks(v));
+  var blob=new Blob([bytes], {type:'application/pdf'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download='conjugaison-'+slug(v)+'.pdf';
   document.body.appendChild(a); a.click();
-  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 2000);
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 3000);
 }
 el('printTable').onclick = printTable;
 el('saveTable').onclick = saveTable;
