@@ -385,7 +385,7 @@ function answer(given, btn){
   }
   var fb = el('fb');
   if(ok){ fb.className='fb ok'; fb.textContent = 'Juste !'; }
-  else { fb.className='fb bad'; fb.textContent = 'Réponse : ' + expected; }
+  else { fb.className='fb bad'; fb.textContent = 'Réponse : ' + expected; }
 
   setTimeout(function(){
     state.i++;
@@ -400,7 +400,7 @@ function skip(){
   var q = state.qs[state.i];
   recordError('—', DATA[state.verb][q.t][q.p]);
   state.streak = 0; el('streak').textContent = 0;
-  var fb = el('fb'); fb.className='fb bad'; fb.textContent = 'Réponse : ' + DATA[state.verb][q.t][q.p];
+  var fb = el('fb'); fb.className='fb bad'; fb.textContent = 'Réponse : ' + DATA[state.verb][q.t][q.p];
   setTimeout(function(){ state.i++; if(state.i>=state.qs.length) finish(); else render(); }, 1400);
 }
 
@@ -518,7 +518,7 @@ function buildConjPdf(verb, blocks){
   function topY(){ return pages.length===0 ? H-72 : H-34; }
   function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); }
   ops.push('BT /F2 17 Tf 0 g 1 0 0 1 '+ML+' '+(H-46)+' Tm ('+escPdf(verb)+') Tj ET');
-  ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse - '+blocks.length+' temps')+') Tj ET');
+  ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse romande · '+blocks.length+' temps')+') Tj ET');
   ops.push('0.5 w 0.8 0.8 0.8 RG '+ML+' '+(H-54)+' m '+(W-MR)+' '+(H-54)+' l S');
   y=H-72;
   for(var b=0;b<blocks.length;b++){
