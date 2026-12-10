@@ -328,10 +328,11 @@ function buildVerbs(){
   });
 }
 const MODES = [
-  {n:'Indicatif', t:['present','imparfait','futur','passe_compose','plus_que_parfait','passe_simple','passe_anterieur','futur_anterieur','futur_proche','passe_recent']},
+  {n:'Indicatif', t:['present','imparfait','passe_compose','plus_que_parfait','passe_simple','passe_anterieur','futur','futur_anterieur']},
   {n:'Subjonctif', t:['subjonctif','subjonctif_passe','subjonctif_imparfait','subjonctif_plus_que_parfait']},
   {n:'Conditionnel', t:['conditionnel','conditionnel_passe']},
-  {n:'Impératif', t:['imperatif']}
+  {n:'Impératif', t:['imperatif']},
+  {n:'Temps périphrastiques', t:['futur_proche','passe_recent']}
 ];
 const PP_IRR = {'être':'étant','avoir':'ayant','savoir':'sachant'};
 function impForms(v){
