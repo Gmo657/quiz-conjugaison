@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0f1e">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('quizconj.theme')||'dark')}catch(e){}</script>
 <title>Quiz Conjugaison</title>
 <meta name="description" content="Entraînement de conjugaison française : choisis un verbe et révise tous les temps.">
 <style>
@@ -14,6 +15,34 @@
     --ok:#34d399; --bad:#fb7185; --warn:#fbbf24;
   }
   html{color-scheme:dark}
+  html[data-theme="light"]{
+    color-scheme:light;
+    --bg:#f7f9ff; --bg2:#e9eeff; --card:rgba(12,22,44,.045); --line:rgba(12,22,44,.14);
+    --txt:#0b1426; --muted:#55648a; --accent:#0d9488; --accent2:#4f46e5;
+    --ok:#059669; --bad:#e11d48; --warn:#b45309;
+  }
+  html[data-theme="light"] body{
+    background:
+      radial-gradient(1200px 700px at 15% -10%, #dbe6ff 0%, transparent 60%),
+      radial-gradient(900px 600px at 95% 5%, #ffe1ef 0%, transparent 55%),
+      linear-gradient(180deg,var(--bg) 0%, var(--bg2) 100%);
+  }
+  html[data-theme="light"] h1{background:linear-gradient(100deg,#0d9488,#4f46e5 60%,#db2777); -webkit-background-clip:text; background-clip:text}
+  html[data-theme="light"] input[type=text], html[data-theme="light"] select{background:#fff; color:#0b1426}
+  html[data-theme="light"] .chip, html[data-theme="light"] .t, html[data-theme="light"] .tblock{background:#fff}
+  html[data-theme="light"] .chip.on{color:#052e2b}
+  html[data-theme="light"] .thead{background:rgba(79,70,229,.12); color:#312e81}
+  html[data-theme="light"] .trow .p{color:#5b6b8c}
+  html[data-theme="light"] .trow .f{color:#0b1426}
+  html[data-theme="light"] .overlay{background:rgba(240,245,255,.92)}
+  html[data-theme="light"] .sheet{background:linear-gradient(180deg,#ffffff,#f4f7ff); border-color:rgba(12,22,44,.12)}
+  html[data-theme="light"] .sheet-head{background:#fff}
+  html[data-theme="light"] footer{color:#6b7a99}
+  html[data-theme="light"] footer .credit{color:#334155}
+  .theme-btn{position:fixed; top:14px; right:14px; z-index:80; width:46px; height:46px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:19px; cursor:pointer;
+    display:grid; place-items:center; backdrop-filter:blur(8px); -webkit-tap-highlight-color:transparent}
+  .theme-btn:active{transform:scale(.96)}
   ::selection{background:rgba(94,234,212,.28)}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
@@ -125,6 +154,7 @@
 </style>
 </head>
 <body>
+<button id="theme" class="theme-btn" type="button" aria-label="Basculer mode jour / nuit">☀︎</button>
 <div class="wrap">
   <header>
     <h1>Quiz Conjugaison</h1>
@@ -521,16 +551,17 @@ function conjBlocks(v){
   return out;
 }
 function buildConjPdf(verb, blocks){
-  var W=595.28,H=841.89,ML=40,MR=40,TOP=40,BOT=30,GAP=22;
+  var W=595.28,H=841.89,ML=40,MR=40,BOT=30,GAP=22;
   var COLW=(W-ML-MR-GAP)/2;
-  var pages=[], ops=[], y=TOP, col=0;
+  var pages=[], ops=[], y=0, col=0;
   function X(){ return ML+col*(COLW+GAP); }
   function topY(){ return pages.length===0 ? H-72 : H-34; }
-  function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); }
+  function foot(){ ops.push('BT /F1 6.6 Tf 0.55 g 1 0 0 1 '+ML+' 16 Tm ('+escPdf('Créé par Gabriel · github.com/Gmo657')+') Tj ET'); }
+  function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); foot(); }
   ops.push('BT /F2 17 Tf 0 g 1 0 0 1 '+ML+' '+(H-46)+' Tm ('+escPdf(verb)+') Tj ET');
   ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse romande · '+blocks.length+' temps')+') Tj ET');
   ops.push('0.5 w 0.8 0.8 0.8 RG '+ML+' '+(H-54)+' m '+(W-MR)+' '+(H-54)+' l S');
-  y=H-72;
+  foot(); y=H-72;
   for(var b=0;b<blocks.length;b++){
     var B=blocks[b], need=13+B.rows.length*10.2;
     if(y-need<BOT){ if(col===0){ col=1; y=topY(); } else { newPage(); } }
@@ -547,15 +578,16 @@ function buildConjPdf(verb, blocks){
   }
   pages.push(ops);
   var objs=[];
-  objs.push('<< /Type /Catalog /Pages 2 0 R >>');
-  var kids=[]; for(var q=0;q<pages.length;q++) kids.push((5+q*2)+' 0 R');
-  objs.push('<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages.length+' >>');
-  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  var ids=[]; for(var q=0;q<pages.length;q++) ids.push(5+q*3);
+  objs[0]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[1]='<< /Type /Pages /Kids ['+ids.join(' ').replace(/(\d+)/g,'$1 0 R')+'] /Count '+pages.length+' >>';
+  objs[2]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
   for(var pg=0;pg<pages.length;pg++){
-    var pid=5+pg*2, cid=pid+1, content=pages[pg].join('\n');
-    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+cid+' 0 R >>');
-    objs.push('<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream');
+    var pid=5+pg*3, cid=pid+1, aid=pid+2, content=pages[pg].join('\n');
+    objs[pid-1]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Annots ['+aid+' 0 R] /Contents '+cid+' 0 R >>';
+    objs[cid-1]='<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream';
+    objs[aid-1]='<< /Type /Annot /Subtype /Link /Rect ['+ML+' 9 '+(ML+132)+' 23] /Border [0 0 0] /A << /S /URI /URI (https://github.com/Gmo657) >> >>';
   }
   var out='%PDF-1.4\n', off=[];
   for(var o=0;o<objs.length;o++){ off[o]=out.length; out+=(o+1)+' 0 obj\n'+objs[o]+'\nendobj\n'; }
@@ -584,6 +616,20 @@ el('openTable2').onclick = openTable;
 el('closeTable').onclick = closeTable;
 el('tableau').addEventListener('click', function(e){ if(e.target === el('tableau')) closeTable(); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeTable(); });
+
+(function(){
+  var b = document.getElementById('theme');
+  function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    try{ localStorage.setItem('quizconj.theme', t); }catch(e){}
+    b.textContent = t === 'light' ? '☾' : '☀︎';
+    b.setAttribute('aria-label', t === 'light' ? 'Passer en mode nuit' : 'Passer en mode jour');
+    var m = document.querySelector('meta[name=theme-color]');
+    if(m) m.setAttribute('content', t === 'light' ? '#f7f9ff' : '#0a0f1e');
+  }
+  setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  b.onclick = function(){ setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light'); };
+})();
 
 buildVerbs(); buildTenses();
 </script>
