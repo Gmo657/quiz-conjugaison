@@ -512,14 +512,15 @@ function buildConjPdf(verb, blocks){
   var COLW=(W-ML-MR-GAP)/2;
   var pages=[], ops=[], y=TOP, col=0;
   function X(){ return ML+col*(COLW+GAP); }
-  function newPage(){ pages.push(ops); ops=[]; col=0; y=TOP; }
+  function topY(){ return pages.length===0 ? H-118 : H-54; }
+  function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); }
   ops.push('BT /F2 21 Tf 0 g 1 0 0 1 '+ML+' '+(H-64)+' Tm ('+escPdf(verb)+') Tj ET');
   ops.push('BT /F1 9.5 Tf 0.42 g 1 0 0 1 '+ML+' '+(H-79)+' Tm ('+escPdf('Tableau de conjugaison - '+blocks.length+' temps')+') Tj ET');
   ops.push('0.7 w 0.8 0.8 0.8 RG '+ML+' '+(H-90)+' m '+(W-MR)+' '+(H-90)+' l S');
   y=H-118;
   for(var b=0;b<blocks.length;b++){
     var B=blocks[b], need=20+B.rows.length*12.6;
-    if(y-need<BOT){ if(col===0){ col=1; y=H-118; } else { newPage(); } }
+    if(y-need<BOT){ if(col===0){ col=1; y=topY(); } else { newPage(); } }
     var x=X();
     ops.push('BT /F2 10.8 Tf 0 g 1 0 0 1 '+x+' '+y+' Tm ('+escPdf(B.title)+') Tj ET');
     ops.push('0.5 w 0.78 0.78 0.78 RG '+x+' '+(y-3.5)+' m '+(x+COLW)+' '+(y-3.5)+' l S');
