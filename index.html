@@ -594,9 +594,9 @@ function renderPrintSheet(verb){
   var half=tot/2, cum=0, split=blocks.length;
   for(var k=0;k<blocks.length;k++){ cum+=hs[k]; if(cum>=half){ split=k+1; break; } }
   var out='';
-  out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-44-11)+'pt;font:700 15pt/1 Helvetica,Arial,sans-serif">'+esc(verb)+'</div>';
-  out+='<div class="ph" style="left:'+(ML+78)+'pt;top:'+(H-46-8)+'pt;font:7.8pt/1 Helvetica,Arial,sans-serif;color:#8a8a8a">'+esc('conjugaison suisse romande · '+nbT+' temps · modes impersonnels')+'</div>';
-  out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-54)+'pt;width:'+(W-ML-MR)+'pt;border-top:.5pt solid #ccc"></div>';
+  out+='<div class="ph" style="left:'+ML+'pt;top:33pt;font:700 15pt/1 Helvetica,Arial,sans-serif">'+esc(verb)+'</div>';
+  out+='<div class="ph" style="left:'+(ML+78)+'pt;top:38pt;font:7.8pt/1 Helvetica,Arial,sans-serif;color:#8a8a8a">'+esc('conjugaison suisse romande · '+nbT+' temps · modes impersonnels')+'</div>';
+  out+='<div class="ph" style="left:'+ML+'pt;top:54pt;width:'+(W-ML-MR)+'pt;border-top:.5pt solid #ccc"></div>';
   out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-20)+'pt;font:7.4pt/1 Helvetica,Arial,sans-serif;color:#8a8a8a">'+esc('Créé par Gabriel · github.com/Gmo657')+'</div>';
   var y=H-72, col=0;
   for(var b=0;b<blocks.length;b++){
