@@ -74,6 +74,8 @@
   }
   .chip:hover{border-color:rgba(255,255,255,.28)}
   .chip.on{background:linear-gradient(120deg,rgba(94,234,212,.22),rgba(129,140,248,.22)); border-color:rgba(94,234,212,.65); color:#fff; font-weight:600}
+  #tenses{display:block}
+  .mode-title{margin:12px 0 7px; font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:700}
   .tenses{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px}
   .t{display:flex; align-items:center; gap:9px; padding:11px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.03); cursor:pointer; font-size:14.5px}
   .t input{width:18px; height:18px; accent-color:#5eead4}
@@ -325,18 +327,48 @@ function buildVerbs(){
     box.appendChild(b);
   });
 }
+const MODES = [
+  {n:'Indicatif', t:['present','imparfait','futur','passe_compose','plus_que_parfait','passe_simple','passe_anterieur','futur_anterieur','futur_proche','passe_recent']},
+  {n:'Subjonctif', t:['subjonctif','subjonctif_passe','subjonctif_imparfait','subjonctif_plus_que_parfait']},
+  {n:'Conditionnel', t:['conditionnel','conditionnel_passe']},
+  {n:'Impératif', t:['imperatif']}
+];
+const PP_IRR = {'être':'étant','avoir':'ayant','savoir':'sachant'};
+function impForms(v){
+  var pc = DATA[v].passe_compose[0] || 'ai';
+  var aux = pc.split(' ')[0];
+  var etre = /^(suis|es|est|sommes|êtes|sont)$/.test(aux);
+  var parts = (DATA[v].passe_compose[2] || '').split(' ');
+  var pp = parts.slice(1).join(' ') || parts[0];
+  var part = PP_IRR[v] || (DATA[v].present[3] || '').replace(/ons$/, '') + 'ant';
+  return { inf: v + ' · ' + (etre ? 'être ' : 'avoir ') + pp,
+           part: part + ' · ' + pp,
+           ger: 'en ' + part + ' · en ' + (etre ? 'étant ' : 'ayant ') + pp };
+}
+function impBlock(v){
+  var f = impForms(v);
+  return {title:'Modes impersonnels (présent · passé)', rows:[['Infinitif', f.inf],['Participe', f.part],['Gérondif', f.ger]]};
+}
 function buildTenses(){
   var box = el('tenses'); box.innerHTML='';
-  TENSES.forEach(function(t){
-    var lab = document.createElement('label'); lab.className='t';
-    var cb = document.createElement('input'); cb.type='checkbox'; cb.checked = state.tenses.indexOf(t.k)>-1;
-    cb.onchange=function(){
-      var i = state.tenses.indexOf(t.k);
-      if(cb.checked && i<0) state.tenses.push(t.k);
-      if(!cb.checked && i>-1) state.tenses.splice(i,1);
-    };
-    lab.appendChild(cb); lab.appendChild(document.createTextNode(t.n));
-    box.appendChild(lab);
+  MODES.forEach(function(M){
+    var hd = document.createElement('p'); hd.className='mode-title';
+    hd.textContent = M.n + ' · ' + M.t.length + ' temps';
+    box.appendChild(hd);
+    var grid = document.createElement('div'); grid.className='tenses';
+    M.t.forEach(function(k){
+      var t = T_(k); if(!t) return;
+      var lab = document.createElement('label'); lab.className='t';
+      var cb = document.createElement('input'); cb.type='checkbox'; cb.checked = state.tenses.indexOf(k)>-1;
+      cb.onchange=function(){
+        var i = state.tenses.indexOf(k);
+        if(cb.checked && i<0) state.tenses.push(k);
+        if(!cb.checked && i>-1) state.tenses.splice(i,1);
+      };
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(t.n));
+      grid.appendChild(lab);
+    });
+    box.appendChild(grid);
   });
 }
 
@@ -513,6 +545,20 @@ function renderTable(){
     }
     box.appendChild(wrap);
   });
+  var ib = impBlock(state.verb);
+  var w2 = document.createElement('div'); w2.className = 'tblock';
+  var hd2 = document.createElement('div'); hd2.className = 'thead'; hd2.textContent = ib.title;
+  w2.appendChild(hd2);
+  ib.rows.forEach(function(r){
+    var row = document.createElement('div'); row.className = 'trow';
+    var p = document.createElement('span'); p.className = 'p'; p.textContent = r[0];
+    var f = document.createElement('span'); f.className = 'f'; f.textContent = r[1];
+    row.appendChild(p); row.appendChild(f); w2.appendChild(row);
+  });
+  box.appendChild(w2);
+  var sign = document.createElement('div'); sign.className = 'tbl-sign';
+  sign.innerHTML = 'Créé par Gabriel · <a href="https://github.com/Gmo657" target="_blank" rel="noopener">github.com/Gmo657</a>';
+  box.appendChild(sign);
 }
 function openTable(){
   renderTable();
@@ -554,6 +600,7 @@ function conjBlocks(v){
     for(var p=0;p<arr.length;p++) rows.push([persLabel(T.k,p), arr[p]]);
     out.push({title:T.n, rows:rows});
   }
+  out.push(impBlock(v));
   return out;
 }
 function buildConjPdf(verb, blocks){
@@ -565,7 +612,8 @@ function buildConjPdf(verb, blocks){
   function foot(){ ops.push('BT /F2 7.4 Tf 0.35 g 1 0 0 1 '+ML+' 15 Tm ('+escPdf('Créé par Gabriel · github.com/Gmo657')+') Tj ET'); }
   function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); foot(); }
   ops.push('BT /F2 15 Tf 0 g 1 0 0 1 '+ML+' '+(H-44)+' Tm ('+escPdf(verb)+') Tj ET');
-  ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse romande · '+blocks.length+' temps')+') Tj ET');
+  var nbT=0; for(var q0=0;q0<blocks.length;q0++){ if(blocks[q0].title.indexOf('Modes impersonnels')<0) nbT++; }
+  ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse romande · '+nbT+' temps · modes impersonnels')+') Tj ET');
   ops.push('0.5 w 0.8 0.8 0.8 RG '+ML+' '+(H-54)+' m '+(W-MR)+' '+(H-54)+' l S');
   foot(); y=H-72;
   // équilibrage des deux colonnes
