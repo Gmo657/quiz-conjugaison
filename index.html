@@ -142,6 +142,9 @@
   .trow{display:grid;grid-template-columns:112px 1fr;gap:8px;padding:7px 12px;font-size:15px;border-top:1px solid rgba(255,255,255,.06)}
   .trow .p{color:var(--muted)}
   .trow .f{font-weight:600}
+  .tbl-sign{margin-top:10px; padding-top:10px; border-top:1px solid var(--line); text-align:center; font-size:12px; color:var(--muted)}
+  .tbl-sign a{color:var(--accent); text-decoration:none}
+  .tbl-sign a:hover{text-decoration:underline}
   footer{margin-top:22px; text-align:center; color:#6f80a3; font-size:12.5px}
   footer p{margin:2px 0}
   footer .credit{color:#93a3c4; font-weight:600}
@@ -556,7 +559,7 @@ function buildConjPdf(verb, blocks){
   var pages=[], ops=[], y=0, col=0;
   function X(){ return ML+col*(COLW+GAP); }
   function topY(){ return pages.length===0 ? H-72 : H-34; }
-  function foot(){ ops.push('BT /F1 6.6 Tf 0.55 g 1 0 0 1 '+ML+' 16 Tm ('+escPdf('Créé par Gabriel · github.com/Gmo657')+') Tj ET'); }
+  function foot(){ ops.push('BT /F2 7.4 Tf 0.35 g 1 0 0 1 '+ML+' 15 Tm ('+escPdf('Créé par Gabriel · github.com/Gmo657')+') Tj ET'); }
   function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); foot(); }
   ops.push('BT /F2 17 Tf 0 g 1 0 0 1 '+ML+' '+(H-46)+' Tm ('+escPdf(verb)+') Tj ET');
   ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse romande · '+blocks.length+' temps')+') Tj ET');
