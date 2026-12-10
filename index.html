@@ -159,6 +159,19 @@
     .card{padding:14px; border-radius:16px}
     .btn{padding:15px 14px}
   }
+
+  #printSheet{display:none}
+  #printSheet .pb{position:absolute;width:246.64pt}
+  #printSheet .pb h4{margin:0;font:700 8.6pt/1 Helvetica,Arial,sans-serif;color:#000;border-bottom:.5pt solid #ccc;padding-bottom:2.4pt}
+  #printSheet .pr{display:flex;align-items:baseline;height:9.4pt;font:7.5pt/9.4pt Helvetica,Arial,sans-serif;color:#000}
+  #printSheet .pr span:first-child{width:74pt;flex:0 0 74pt;font-size:6.9pt;color:#6b6b6b}
+  #printSheet .ph{position:absolute;color:#000}
+  @media print{
+    @page{size:A4;margin:0}
+    html,body{background:#fff!important;margin:0!important;padding:0!important}
+    body > *:not(#printSheet){display:none!important}
+    #printSheet{display:block!important;position:relative;width:595.28pt;height:841.89pt;overflow:hidden}
+  }
 </style>
 </head>
 <body>
@@ -572,7 +585,45 @@ function closeTable(){
   document.body.style.overflow = '';
 }
 function slug(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase(); }
+function renderPrintSheet(verb){
+  var W=595.28,H=841.89,ML=40,MR=40,GAP=22,COLW=(W-ML-MR-GAP)/2;
+  var blocks=conjBlocks(verb), nbT=0;
+  for(var q=0;q<blocks.length;q++){ if(blocks[q].title.indexOf('Modes impersonnels')<0) nbT++; }
+  var hs=[],tot=0;
+  for(var t=0;t<blocks.length;t++){ var hh=12+blocks[t].rows.length*9.4+5; hs.push(hh); tot+=hh; }
+  var half=tot/2, cum=0, split=blocks.length;
+  for(var k=0;k<blocks.length;k++){ cum+=hs[k]; if(cum>=half){ split=k+1; break; } }
+  var out='';
+  out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-44-11)+'pt;font:700 15pt/1 Helvetica,Arial,sans-serif">'+esc(verb)+'</div>';
+  out+='<div class="ph" style="left:'+(ML+78)+'pt;top:'+(H-46-8)+'pt;font:7.8pt/1 Helvetica,Arial,sans-serif;color:#8a8a8a">'+esc('conjugaison suisse romande · '+nbT+' temps · modes impersonnels')+'</div>';
+  out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-54)+'pt;width:'+(W-ML-MR)+'pt;border-top:.5pt solid #ccc"></div>';
+  out+='<div class="ph" style="left:'+ML+'pt;top:'+(H-20)+'pt;font:7.4pt/1 Helvetica,Arial,sans-serif;color:#8a8a8a">'+esc('Créé par Gabriel · github.com/Gmo657')+'</div>';
+  var y=H-72, col=0;
+  for(var b=0;b<blocks.length;b++){
+    var B=blocks[b];
+    if(b===split){ col=1; y=H-72; }
+    var need=12+B.rows.length*9.4;
+    if(y-need<30){ col=1; y=H-72; }
+    var x=ML+col*(COLW+GAP);
+    var top=H-y-6.6;
+    out+='<div class="pb" style="left:'+x+'pt;top:'+top+'pt">';
+    out+='<h4>'+esc(B.title)+'</h4>';
+    for(var r=0;r<B.rows.length;r++){
+      out+='<div class="pr"><span>'+esc(B.rows[r][0])+'</span><span>'+esc(B.rows[r][1])+'</span></div>';
+    }
+    out+='</div>';
+    y=y-(12+B.rows.length*9.4)-5;
+  }
+  return out;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function printTable(){
+  el('tableau').classList.add('hidden');
+  el('printSheet').innerHTML = renderPrintSheet(state.verb);
+  document.body.style.overflow = '';
+  window.print();
+}
+function printTableOld(){
   renderTable();
   el('tableau').classList.remove('hidden');
   document.body.style.overflow = '';
@@ -695,5 +746,6 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeTa
 
 buildVerbs(); buildTenses();
 </script>
+<div id="printSheet" aria-hidden="true"></div>
 </body>
 </html>
