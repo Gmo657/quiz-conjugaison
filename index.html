@@ -100,7 +100,10 @@
     .trow .f{color:#000 !important}
     @page{margin:14mm}
   }
-  .tbl{display:grid;gap:12px}
+  .tbl{display:grid;gap:9px}
+  @media (min-width:760px){ .tbl{grid-template-columns:1fr 1fr;gap:9px 14px} }
+  .trow{padding:5px 11px}
+  .thead{padding:7px 11px}
   .tblock{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02)}
   .thead{background:rgba(129,140,248,.16);padding:9px 12px;font-size:13.5px;font-weight:700;color:#c7d2fe}
   .trow{display:grid;grid-template-columns:112px 1fr;gap:8px;padding:7px 12px;font-size:15px;border-top:1px solid rgba(255,255,255,.06)}
@@ -238,7 +241,7 @@ const TENSES = [
   {k:'subjonctif_imparfait', n:'Subjonctif imparfait'},
   {k:'subjonctif_plus_que_parfait', n:'Subjonctif plus-que-parfait'},
   {k:'passe_anterieur', n:'Passé antérieur'},
-  {k:'futur_proche', n:'Futur proche'},
+  {k:'futur_proche', n:'Futur intérieur'},
   {k:'passe_recent', n:'Passé récent'}
 ];
 const PERSONS = ['je','tu','il / elle / on','nous','vous','ils / elles'];
@@ -508,29 +511,29 @@ function conjBlocks(v){
   return out;
 }
 function buildConjPdf(verb, blocks){
-  var W=595.28,H=841.89,ML=46,MR=46,TOP=56,BOT=52,GAP=26;
+  var W=595.28,H=841.89,ML=40,MR=40,TOP=40,BOT=30,GAP=22;
   var COLW=(W-ML-MR-GAP)/2;
   var pages=[], ops=[], y=TOP, col=0;
   function X(){ return ML+col*(COLW+GAP); }
-  function topY(){ return pages.length===0 ? H-118 : H-54; }
+  function topY(){ return pages.length===0 ? H-72 : H-34; }
   function newPage(){ pages.push(ops); ops=[]; col=0; y=topY(); }
-  ops.push('BT /F2 21 Tf 0 g 1 0 0 1 '+ML+' '+(H-64)+' Tm ('+escPdf(verb)+') Tj ET');
-  ops.push('BT /F1 9.5 Tf 0.42 g 1 0 0 1 '+ML+' '+(H-79)+' Tm ('+escPdf('Tableau de conjugaison - '+blocks.length+' temps')+') Tj ET');
-  ops.push('0.7 w 0.8 0.8 0.8 RG '+ML+' '+(H-90)+' m '+(W-MR)+' '+(H-90)+' l S');
-  y=H-118;
+  ops.push('BT /F2 17 Tf 0 g 1 0 0 1 '+ML+' '+(H-46)+' Tm ('+escPdf(verb)+') Tj ET');
+  ops.push('BT /F1 7.8 Tf 0.45 g 1 0 0 1 '+(ML+78)+' '+(H-46)+' Tm ('+escPdf('conjugaison suisse - '+blocks.length+' temps')+') Tj ET');
+  ops.push('0.5 w 0.8 0.8 0.8 RG '+ML+' '+(H-54)+' m '+(W-MR)+' '+(H-54)+' l S');
+  y=H-72;
   for(var b=0;b<blocks.length;b++){
-    var B=blocks[b], need=20+B.rows.length*12.6;
+    var B=blocks[b], need=13+B.rows.length*10.2;
     if(y-need<BOT){ if(col===0){ col=1; y=topY(); } else { newPage(); } }
     var x=X();
-    ops.push('BT /F2 10.8 Tf 0 g 1 0 0 1 '+x+' '+y+' Tm ('+escPdf(B.title)+') Tj ET');
-    ops.push('0.5 w 0.78 0.78 0.78 RG '+x+' '+(y-3.5)+' m '+(x+COLW)+' '+(y-3.5)+' l S');
-    var yy=y-14;
+    ops.push('BT /F2 9.2 Tf 0 g 1 0 0 1 '+x+' '+y+' Tm ('+escPdf(B.title)+') Tj ET');
+    ops.push('0.35 w 0.8 0.8 0.8 RG '+x+' '+(y-2.8)+' m '+(x+COLW)+' '+(y-2.8)+' l S');
+    var yy=y-11.5;
     for(var r=0;r<B.rows.length;r++){
-      ops.push('BT /F1 9.2 Tf 0.38 g 1 0 0 1 '+x+' '+yy+' Tm ('+escPdf(B.rows[r][0])+') Tj ET');
-      ops.push('BT /F2 10 Tf 0 g 1 0 0 1 '+(x+90)+' '+yy+' Tm ('+escPdf(B.rows[r][1])+') Tj ET');
-      yy-=12.6;
+      ops.push('BT /F1 7.4 Tf 0.42 g 1 0 0 1 '+x+' '+yy+' Tm ('+escPdf(B.rows[r][0])+') Tj ET');
+      ops.push('BT /F2 8.3 Tf 0 g 1 0 0 1 '+(x+74)+' '+yy+' Tm ('+escPdf(B.rows[r][1])+') Tj ET');
+      yy-=10.2;
     }
-    y=yy-9;
+    y=yy-7;
   }
   pages.push(ops);
   var objs=[];
