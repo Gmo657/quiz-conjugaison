@@ -78,6 +78,16 @@
   .err .good{color:var(--ok); font-weight:700}
   .err .mine{color:var(--bad); text-decoration:line-through}
   .hidden{display:none !important}
+  .overlay{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,.88);backdrop-filter:blur(6px);display:flex;justify-content:center;padding:14px;overflow:auto}
+  .sheet{width:100%;max-width:780px;background:linear-gradient(180deg,#0d1428,#0a1020);border:1px solid var(--line);border-radius:18px;padding:16px;height:max-content;margin:auto}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#0d1428;padding:6px 0 10px;z-index:2}
+  .sheet-head h2{margin:0;font-size:clamp(20px,4.6vw,26px)}
+  .tbl{display:grid;gap:12px}
+  .tblock{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02)}
+  .thead{background:rgba(129,140,248,.16);padding:9px 12px;font-size:13.5px;font-weight:700;color:#c7d2fe}
+  .trow{display:grid;grid-template-columns:112px 1fr;gap:8px;padding:7px 12px;font-size:15px;border-top:1px solid rgba(255,255,255,.06)}
+  .trow .p{color:var(--muted)}
+  .trow .f{font-weight:600}
   footer{margin-top:22px; text-align:center; color:#6f80a3; font-size:12.5px}
   @media (max-width:520px){
     body{padding:12px 10px 26px}
@@ -98,6 +108,7 @@
       <p class="label">Verbe</p>
       <input id="search" type="text" placeholder="Rechercher un verbe…" autocomplete="off" spellcheck="false">
       <div class="chips" id="verbs" style="margin-top:10px"></div>
+      <button class="btn ghost" id="openTable" type="button" style="width:100%;margin-top:12px">Voir le tableau complet</button>
     </div>
 
     <div class="card">
@@ -169,7 +180,18 @@
       <div class="row" style="margin-top:16px">
         <button class="btn" id="again" type="button">Rejouer</button>
         <button class="btn ghost" id="back" type="button">Changer de verbe</button>
+        <button class="btn ghost" id="openTable2" type="button">Tableau</button>
       </div>
+    </div>
+  </section>
+
+  <section id="tableau" class="overlay hidden" aria-label="Tableau de conjugaison">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="tVerb">être</h2>
+        <button class="btn ghost" id="closeTable" type="button" style="flex:0 0 auto;min-height:44px;padding:8px 16px;font-size:14px">Fermer</button>
+      </div>
+      <div id="tBody" class="tbl"></div>
     </div>
   </section>
 
@@ -401,6 +423,41 @@ el('search').addEventListener('input', function(){
     chips[i].style.display = (!q || norm(chips[i].textContent).indexOf(q)>-1) ? '' : 'none';
   }
 });
+
+function renderTable(){
+  var box = el('tBody'); box.innerHTML = '';
+  el('tVerb').textContent = state.verb;
+  TENSES.forEach(function(T){
+    if(!hasTense(state.verb, T.k)) return;
+    var forms = DATA[state.verb][T.k];
+    var n = persCount(T.k);
+    var wrap = document.createElement('div'); wrap.className = 'tblock';
+    var head = document.createElement('div'); head.className = 'thead'; head.textContent = T.n;
+    wrap.appendChild(head);
+    for(var i=0;i<n;i++){
+      var row = document.createElement('div'); row.className = 'trow';
+      var p = document.createElement('span'); p.className = 'p'; p.textContent = persLabel(T.k,i);
+      var f = document.createElement('span'); f.className = 'f'; f.textContent = forms[i];
+      row.appendChild(p); row.appendChild(f); wrap.appendChild(row);
+    }
+    box.appendChild(wrap);
+  });
+}
+function openTable(){
+  renderTable();
+  el('tableau').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  el('closeTable').focus();
+}
+function closeTable(){
+  el('tableau').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+el('openTable').onclick = openTable;
+el('openTable2').onclick = openTable;
+el('closeTable').onclick = closeTable;
+el('tableau').addEventListener('click', function(e){ if(e.target === el('tableau')) closeTable(); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeTable(); });
 
 buildVerbs(); buildTenses();
 </script>
