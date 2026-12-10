@@ -82,6 +82,24 @@
   .sheet{width:100%;max-width:780px;background:linear-gradient(180deg,#0d1428,#0a1020);border:1px solid var(--line);border-radius:18px;padding:16px;height:max-content;margin:auto}
   .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:#0d1428;padding:6px 0 10px;z-index:2}
   .sheet-head h2{margin:0;font-size:clamp(20px,4.6vw,26px)}
+  .sheet-acts{display:flex;gap:8px;flex:0 0 auto}
+  .sheet-acts .btn{min-height:42px;padding:8px 13px;font-size:13.5px;flex:0 0 auto}
+  @media (max-width:520px){ .sheet-acts .btn{padding:8px 10px;font-size:12.5px} .sheet-acts{gap:6px} }
+  @media print{
+    body{background:#fff !important;color:#000 !important;padding:0 !important;overflow:visible !important}
+    .wrap > header, #setup, section#quiz, #result, footer, .sheet-acts{display:none !important}
+    #tableau{position:static !important;display:block !important;background:#fff !important;backdrop-filter:none !important;padding:0 !important;overflow:visible !important}
+    .sheet{background:#fff !important;border:0 !important;border-radius:0 !important;max-width:none !important;padding:0 !important;color:#000 !important}
+    .sheet-head{position:static !important;background:#fff !important;border-bottom:2px solid #000;margin-bottom:10px}
+    .sheet-head h2{font-size:22pt}
+    .tbl{gap:10px}
+    .tblock{border:1px solid #999 !important;background:#fff !important;break-inside:avoid;page-break-inside:avoid}
+    .thead{background:#eee !important;color:#000 !important;padding:6px 10px}
+    .trow{border-top:1px solid #ccc !important;color:#000 !important;padding:5px 10px;font-size:11.5pt}
+    .trow .p{color:#444 !important}
+    .trow .f{color:#000 !important}
+    @page{margin:14mm}
+  }
   .tbl{display:grid;gap:12px}
   .tblock{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.02)}
   .thead{background:rgba(129,140,248,.16);padding:9px 12px;font-size:13.5px;font-weight:700;color:#c7d2fe}
@@ -189,7 +207,11 @@
     <div class="sheet">
       <div class="sheet-head">
         <h2 id="tVerb">être</h2>
-        <button class="btn ghost" id="closeTable" type="button" style="flex:0 0 auto;min-height:44px;padding:8px 16px;font-size:14px">Fermer</button>
+        <div class="sheet-acts">
+          <button class="btn ghost" id="printTable" type="button">Imprimer</button>
+          <button class="btn ghost" id="saveTable" type="button">Télécharger</button>
+          <button class="btn ghost" id="closeTable" type="button">Fermer</button>
+        </div>
       </div>
       <div id="tBody" class="tbl"></div>
     </div>
@@ -453,6 +475,34 @@ function closeTable(){
   el('tableau').classList.add('hidden');
   document.body.style.overflow = '';
 }
+function slug(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase(); }
+function printTable(){
+  renderTable();
+  el('tableau').classList.remove('hidden');
+  document.body.style.overflow = '';
+  window.print();
+}
+function saveTable(){
+  renderTable();
+  var v = state.verb;
+  var body = el('tBody').innerHTML;
+  var css = 'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:24px auto;max-width:760px;color:#111;background:#fff;padding:0 16px}'
+    + 'h1{font-size:28px;margin:0 0 4px}p.sub{color:#666;margin:0 0 18px;font-size:14px}'
+    + '.tblock{border:1px solid #bbb;border-radius:10px;overflow:hidden;margin-bottom:10px;break-inside:avoid}'
+    + '.thead{background:#eee;padding:8px 12px;font-weight:700;font-size:14px}'
+    + '.trow{display:grid;grid-template-columns:120px 1fr;gap:8px;padding:5px 12px;border-top:1px solid #e2e2e2;font-size:15px}'
+    + '.trow .p{color:#555}.trow .f{font-weight:600}'
+    + '@media print{body{margin:0}.tblock{border-color:#999}}';
+  var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conjugaison — ' + v + '</title><style>' + css + '</style></head><body><h1>' + v + '</h1><p class="sub">Tableau de conjugaison · 17 temps</p>' + body + '</body></html>';
+  var blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = 'conjugaison-' + slug(v) + '.html';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+el('printTable').onclick = printTable;
+el('saveTable').onclick = saveTable;
 el('openTable').onclick = openTable;
 el('openTable2').onclick = openTable;
 el('closeTable').onclick = closeTable;
