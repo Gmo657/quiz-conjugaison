@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0f1e">
 <title>Quiz Conjugaison</title>
 <meta name="description" content="Entraînement de conjugaison française : choisis un verbe et révise tous les temps.">
 <style>
@@ -11,6 +13,8 @@
     --txt:#eaf0ff; --muted:#93a3c4; --accent:#5eead4; --accent2:#818cf8;
     --ok:#34d399; --bad:#fb7185; --warn:#fbbf24;
   }
+  html{color-scheme:dark}
+  ::selection{background:rgba(94,234,212,.28)}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
@@ -110,6 +114,9 @@
   .trow .p{color:var(--muted)}
   .trow .f{font-weight:600}
   footer{margin-top:22px; text-align:center; color:#6f80a3; font-size:12.5px}
+  footer p{margin:2px 0}
+  footer .credit{color:#93a3c4; font-weight:600}
+  footer .host{opacity:.75}
   @media (max-width:520px){
     body{padding:12px 10px 26px}
     .card{padding:14px; border-radius:16px}
@@ -220,7 +227,10 @@
     </div>
   </section>
 
-  <footer>Projet personnel · hébergé sur GitHub Pages</footer>
+  <footer>
+    <p class="credit">Créé par Gabriel · 10 décembre 2026</p>
+    <p class="host">Projet personnel · hébergé sur GitHub Pages</p>
+  </footer>
 </div>
 
 <script>
